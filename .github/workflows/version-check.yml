@@ -12,6 +12,8 @@ permissions:
 
 jobs:
   check-version:
+    # The upstream scheduler publishes Desktop packages; a terminal fork has no such channel.
+    if: github.repository == 'patrickjaja/claude-desktop-extra'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7

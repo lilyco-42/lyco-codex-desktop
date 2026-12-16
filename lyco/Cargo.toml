@@ -1,0 +1,34 @@
+[package]
+name = "lyco-codex"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.98"
+license = "MIT"
+description = "Checkpointed coding sessions for Linux and Android Termux"
+repository = "https://github.com/lilyco-42/lyco-codex-desktop"
+
+[package.metadata.binstall]
+pkg-url = "{ repo }/releases/download/lyco-v{ version }/{ name }-{ target }{ binary-ext }"
+pkg-fmt = "bin"
+
+[dependencies]
+anyhow = "1"
+clap = { version = "4.5", features = ["derive"] }
+crossterm = "0.28"
+ratatui = { version = "0.29", default-features = false, features = ["crossterm", "unstable-rendered-line-info"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+toml = "0.9"
+uuid = { version = "1", features = ["v4", "serde"] }
+url = "2"
+rustix = { version = "1", features = ["process"] }
+shlex = "1"
+
+[[bin]]
+name = "lyco-codex"
+path = "src/main.rs"
+
+[lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"

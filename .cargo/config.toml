@@ -1,0 +1,3 @@
+[build]
+# Keep the terminal project's artifacts apart from upstream packaging.
+target-dir = "lyco/target"

@@ -1,0 +1,5 @@
+engine = "auto"
+proxy = "inherit"
+ports = [7897, 7890, 7899, 10809]
+tail_bytes = 16384
+language = "auto"

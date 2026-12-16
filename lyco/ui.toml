@@ -1,0 +1,23 @@
+[zh]
+empty = "还没有任务。按 n，在当前目录写下目标和验收条件。"
+keys = "↑↓选任务  n新建  s检索  r预研  d决策  x运行/续跑  b后台  a接回  v验收  i交接  l日志  []翻页  p代理  q退出"
+search = "发送到 GitHub 的 3–5 个公开关键词，用英文分号分隔"
+editor = "Enter 确认   留空取消"
+fields = ["目标", "验收条件", "策略 adopt / fork / build", "候选 A · https://", "候选 B · https://", "为何值得做？收益和成本", "交接给下一轮", "验收命令（不经 shell）", "代理 inherit / off / auto / 端口"]
+phases = ["待预研", "待开发", "开发中", "已中断", "待验收", "验收中", "未通过", "已验证"]
+back = "按 Enter 返回任务台"
+activity = "最近日志"
+info = "任务记录"
+confirm = "将启动本地编程引擎，可能产生费用。输入 yes 确认"
+
+[en]
+empty = "No tasks yet. Press n to set a goal and acceptance criteria here."
+keys = "↑↓ select  n new  s search  r research  d decide  x run/resume  b detach  a attach  v verify  i note  l log  [] scroll  p proxy  q quit"
+search = "Send 3–5 public search terms to GitHub, separated by ;"
+editor = "Enter confirm   Blank cancels"
+fields = ["Goal", "Acceptance", "Strategy: adopt / fork / build", "Candidate A · https://", "Candidate B · https://", "Costs and benefits", "Next checkpoint", "Test command (no shell)", "Proxy: inherit / off / auto / port"]
+phases = ["Research", "Ready", "Running", "Interrupted", "Review", "Checking", "Failed", "Verified"]
+back = "Press Enter to return"
+activity = "Recent activity"
+info = "Task record"
+confirm = "Start your coding engine (may incur charges)? Type yes"

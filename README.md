@@ -1,3 +1,21 @@
+# lyco-codex · Linux / Android Termux
+
+本 fork 的主入口是 [Rust CLI / TUI](lyco/README.md)，不需要 Electron。桌面版启动器支持 `claude-desktop --profile=work --lyco tui`，沿用该 profile 的隔离配置。以下为原上游说明，**原 pacman 仓库不会安装 lyco-codex**。
+
+## 一键安装（Linux GNU / Android Termux）
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/lilyco-42/lyco-codex-desktop/main/install.sh | bash
+```
+
+或用已安装的 [cargo-binstall](https://github.com/cargo-bins/cargo-binstall) 只部署二进制，禁止回退源码编译：
+
+```bash
+cargo binstall --git https://github.com/lilyco-42/lyco-codex-desktop --strategies crate-meta-data lyco-codex
+```
+
+运行 `lyco-codex doctor` 检查工具，`lyco-codex tui` 启动。支持 x86_64 和 aarch64。Termux 普通用户首次安装优先用脚本。 [升级、验证与依赖](lyco/README.md#在线安装与升级)。
+
 # Claude Desktop for Linux
 
 [![Claude Desktop](https://img.shields.io/endpoint?url=https://patrickjaja.github.io/claude-desktop-extra/badges/version-check.json)](https://claude.ai/download)
