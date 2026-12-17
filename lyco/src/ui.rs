@@ -47,6 +47,59 @@ struct Screen<'a> {
     app: &'a App,
     tasks: &'a [Task],
     detail: String,
+    logo: &'a [Line<'static>],
+}
+
+fn logo_lines(data: &str) -> Result<Vec<Line<'static>>> {
+    let pixels: Vec<Vec<Option<String>>> = serde_json::from_str(data)?;
+    ensure!(
+        !pixels.is_empty() && pixels.len() <= 16,
+        "Logo height must be 1–16 pixels"
+    );
+    let width = pixels[0].len();
+    ensure!(
+        (1..=32).contains(&width) && pixels.iter().all(|row| row.len() == width),
+        "Logo rows must have the same width (1–32 pixels)"
+    );
+    let colors = pixels
+        .iter()
+        .flatten()
+        .map(|pixel| {
+            let Some(hex) = pixel else {
+                return Ok(Color::Reset);
+            };
+            ensure!(
+                hex.len() == 7
+                    && hex.starts_with('#')
+                    && hex[1..].bytes().all(|b| b.is_ascii_hexdigit()),
+                "Logo colors must be #RRGGBB or null"
+            );
+            let rgb = u32::from_str_radix(&hex[1..], 16)?;
+            Ok(Color::Rgb((rgb >> 16) as u8, (rgb >> 8) as u8, rgb as u8))
+        })
+        .collect::<Result<Vec<_>>>()?;
+    Ok((0..pixels.len())
+        .step_by(2)
+        .map(|y| {
+            Line::from(
+                (0..width)
+                    .map(|x| {
+                        let top = colors[y * width + x];
+                        let bottom = colors
+                            .get((y + 1) * width + x)
+                            .copied()
+                            .unwrap_or(Color::Reset);
+                        match (top, bottom) {
+                            (Color::Reset, Color::Reset) => Span::raw(" "),
+                            (Color::Reset, color) => "▄".fg(color),
+                            (color, Color::Reset) => "▀".fg(color),
+                            (top, bottom) => "▀".fg(top).bg(bottom),
+                        }
+                    })
+                    .collect::<Vec<_>>(),
+            )
+        })
+        .collect())
 }
 
 fn detail(app: &App, task: &Task, l: &Copybook, logs: bool) -> Result<String> {
@@ -97,13 +150,29 @@ fn draw(f: &mut Frame, view: &View, screen: &Screen) {
         .div_ceil(usize::from(area.width.max(1)))
         + 1)
     .min(6) as u16;
+    let logo = if area.height >= screen.logo.len() as u16 + rows + 4
+        && screen
+            .logo
+            .first()
+            .is_some_and(|line| line.width() <= usize::from(area.width))
+    {
+        screen.logo
+    } else {
+        &[]
+    };
     let [header, body, footer] = Layout::vertical([
-        Constraint::Length(2),
+        Constraint::Length(2 + logo.len() as u16),
         Constraint::Min(2),
         Constraint::Length(rows),
     ])
     .areas(area);
     f.render_widget(bar, header);
+    if !logo.is_empty() {
+        f.render_widget(
+            Text::from(logo.to_vec()),
+            Rect::new(header.x, header.y + 2, header.width, logo.len() as u16),
+        );
+    }
     f.render_widget(keys, footer);
     if screen.tasks.is_empty() {
         f.render_widget(
@@ -159,6 +228,18 @@ fn draw(f: &mut Frame, view: &View, screen: &Screen) {
 }
 
 fn select(app: &App, l: &Copybook, view: &mut View) -> Result<Option<char>> {
+    let logo = if let Some(path) = std::env::var_os("LYCO_LOGO") {
+        use std::io::Read;
+        let mut data = String::new();
+        std::fs::File::open(&path)
+            .context("Open LYCO_LOGO")?
+            .take(8193)
+            .read_to_string(&mut data)?;
+        ensure!(data.len() <= 8192, "LYCO_LOGO exceeds 8 KiB");
+        logo_lines(&data).context("Parse LYCO_LOGO")?
+    } else {
+        Vec::new()
+    };
     let mut terminal = ratatui::init();
     let result = (|| loop {
         let tasks = app.store.list()?;
@@ -183,6 +264,7 @@ fn select(app: &App, l: &Copybook, view: &mut View) -> Result<Option<char>> {
                     app,
                     tasks: &tasks,
                     detail: body,
+                    logo: &logo,
                 },
             )
         })?;
@@ -309,4 +391,62 @@ pub fn start(app: &mut App) -> Result<()> {
         }
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn logo_uses_half_blocks() -> Result<()> {
+        let lines = logo_lines(r##"[["#ff0000",null],["#00ff00","#0000ff"]]"##)?;
+        ensure!(lines.len() == 1);
+        let spans = &lines[0].spans;
+        ensure!(spans.len() == 2);
+        ensure!(spans[0].content == "▀");
+        ensure!(spans[0].style.fg == Some(Color::Rgb(255, 0, 0)));
+        ensure!(spans[0].style.bg == Some(Color::Rgb(0, 255, 0)));
+        ensure!(spans[1].content == "▄");
+        ensure!(spans[1].style.fg == Some(Color::Rgb(0, 0, 255)));
+        ensure!(spans[1].style.bg.is_none());
+        Ok(())
+    }
+
+    #[test]
+    fn logo_odd_rows_and_empty_pixels() -> Result<()> {
+        let lines = logo_lines(r##"[[null,"#123456"],["#abcdef",null],["#010203",null]]"##)?;
+        ensure!(lines.len() == 2);
+        let first = &lines[0].spans;
+        ensure!(first[0].content == "▄");
+        ensure!(first[0].style.fg == Some(Color::Rgb(0xab, 0xcd, 0xef)));
+        ensure!(first[1].content == "▀");
+        ensure!(first[1].style.fg == Some(Color::Rgb(0x12, 0x34, 0x56)));
+        let second = &lines[1].spans;
+        ensure!(second[0].content == "▀");
+        ensure!(second[0].style.fg == Some(Color::Rgb(1, 2, 3)));
+        ensure!(second[1].content == " ");
+        ensure!(second[1].style.fg.is_none());
+        Ok(())
+    }
+
+    #[test]
+    fn logo_rejects_invalid_shapes_and_colors() -> Result<()> {
+        for bad in [
+            "",
+            "[]",
+            "[[]]",
+            r##"[["#000000"],[]]"##,
+            r##"[["#fff"]]"##,
+            r##"[["red"]]"##,
+            r##"[["#12345g"]]"##,
+            "[[1]]",
+        ] {
+            ensure!(logo_lines(bad).is_err(), "accepted invalid logo: {bad}");
+        }
+        let wide = format!("[{}]", vec![r##""#000000""##; 33].join(","));
+        ensure!(logo_lines(&wide).is_err(), "accepted width > 32");
+        let tall = format!("[{}]", vec![r##"["#000000"]"##; 17].join(","));
+        ensure!(logo_lines(&tall).is_err(), "accepted height > 16");
+        Ok(())
+    }
 }

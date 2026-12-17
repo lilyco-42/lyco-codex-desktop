@@ -3,7 +3,7 @@
 set -euo pipefail
 umask 077
 fail() { printf 'lyco-codex: %s\n' "$*" >&2; exit 1; }
-version=0.1.0
+version=0.2.0
 upgrade=()
 minimal=0
 while (($#)); do
