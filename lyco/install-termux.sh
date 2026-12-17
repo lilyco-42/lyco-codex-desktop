@@ -52,6 +52,6 @@ if ! command -v mihomo >/dev/null && ! command -v clash >/dev/null; then
     install -m 755 "$work/mihomo" "$bin/mihomo"
 fi
 install -m 755 "$exe" "$work/lyco-codex"
-[[ $("$work/lyco-codex" --version) == 'lyco-codex 0.1.0' ]] || { printf 'Unexpected binary version\n' >&2; exit 1; }
+[[ $("$work/lyco-codex" --version) == 'lyco-codex 0.2.0' ]] || { printf 'Unexpected binary version\n' >&2; exit 1; }
 mv -fT -- "$work/lyco-codex" "$bin/lyco-codex"
 "$bin/lyco-codex" doctor

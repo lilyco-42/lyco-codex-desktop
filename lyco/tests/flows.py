@@ -150,6 +150,34 @@ print(json.dumps([dict(url='https://github.com/org/example', license=None, pushe
         while self.state()['phase']=='Running' and time.monotonic()<end: time.sleep(.04)
         self.assertEqual(self.state()['phase'],'Review')
 
+    def test_custom_logo(self):
+        logo = Path(self.tmp.name) / 'logo.json'
+        logo.write_text(json.dumps([['#ff0000', None], [None, '#0000ff']]))
+        master,slave=pty.openpty()
+        self.addCleanup(os.close,master)
+        self.addCleanup(os.close,slave)
+        fcntl.ioctl(slave,termios.TIOCSWINSZ,struct.pack('HHHH',24,80,0,0))
+        env=dict(self.env,LYCO_LOGO=str(logo))
+        with subprocess.Popen([BIN,'tui'],stdin=slave,stdout=slave,stderr=slave,cwd=self.path,env=env) as p:
+            output=b''
+            try:
+                until=time.monotonic()+5
+                rendered = lambda data: re.sub(rb'\x1b\[[0-9;?]*[A-Za-z]', b'', data)
+                while time.monotonic()<until and '退出'.encode() not in rendered(output):
+                    if select.select([master],[],[],.3)[0]: output+=os.read(master,8192)
+                output = rendered(output)
+                self.assertIn('▀▄'.encode(),output)
+                os.write(master,b'q')
+                self.assertEqual(p.wait(timeout=2),0)
+            finally:
+                if p.poll() is None: p.kill()
+        logo.write_text('[' * 9000)
+        with subprocess.Popen([BIN,'tui'],stdin=slave,stdout=slave,stderr=slave,cwd=self.path,env=env) as p:
+            try:
+                self.assertNotEqual(p.wait(timeout=3),0)
+            finally:
+                if p.poll() is None: p.kill()
+
     def test_termux_width(self):
         master,slave=pty.openpty()
         self.addCleanup(os.close,master)

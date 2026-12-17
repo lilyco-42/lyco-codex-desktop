@@ -53,8 +53,8 @@ jobs:
             cp "target/$t/release/lyco-codex" "out/bin/lyco-codex-$t"
           done
           out/bin/lyco-codex-x86_64-unknown-linux-gnu --version
-          cp install-termux.sh ../install.sh README.md ../LICENSE policies/LICENSE.* out/bin/
-          (cd out/bin && sha256sum lyco-codex-* *.sh README.md LICENSE* > SHA256SUMS && sha256sum -c SHA256SUMS)
+          cp install-termux.sh ../install.sh README.md ../LICENSE policies/LICENSE.* logo-studio.html out/bin/
+          (cd out/bin && sha256sum lyco-codex-* *.sh README.md LICENSE* logo-studio.html > SHA256SUMS && sha256sum -c SHA256SUMS)
       - uses: actions/upload-artifact@v4
         with:
           name: lyco-codex
@@ -81,4 +81,7 @@ jobs:
           version=$(python3 -c 'import tomllib;print(tomllib.load(open("lyco/Cargo.toml","rb"))["package"]["version"])')
           [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
           (cd dist && sha256sum -c SHA256SUMS)
-          gh release create "lyco-v$version" dist/* --target "$GITHUB_SHA" --title "lyco-codex $version" --notes 'Linux GNU / Android Termux, x86_64 and ARM64. Unsigned binaries; verify SHA256SUMS. See README.md for the installer, cargo-binstall and runtime dependencies.'
+          gh release create "lyco-v$version" dist/* --target "$GITHUB_SHA" --title "lyco-codex $version" --notes "Linux GNU / Android Termux, x86_64 and ARM64. Unsigned binaries; verify SHA256SUMS. See README.md for the installer, cargo-binstall and runtime dependencies.
+
+          - Offline pixel logo editor: \`logo-studio.html\` (16×8, 24×12, 32×16, half-block TUI preview, export \`lyco-logo.json\`).
+          - Custom TUI logo: \`LYCO_LOGO=./lyco-logo.json lyco-codex tui\` (JSON rows of \`#RRGGBB\` or \`null\`, max 8 KiB)."

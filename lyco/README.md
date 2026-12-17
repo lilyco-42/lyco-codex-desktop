@@ -1,16 +1,16 @@
-# lyco-codex 0.1.0 · Linux / Android Termux
+# lyco-codex 0.2.0 · Linux / Android Termux
 
 原生 Rust CLI、Ratatui TUI，共用同一份任务记录。**这是驱动本机 Codex CLI 或 Claude Code 的工作台，不是模型服务，也不是把 Electron 搬进 Android。** 上游 [Claude Desktop Extra](https://github.com/patrickjaja/claude-desktop-extra) 的 Linux 启动器新增 `--lyco` 分派；原桌面功能和原 pacman 频道不变。仅安装终端版不需要桌面。
 
 ## 在线安装与升级
 
-[Release](https://github.com/lilyco-42/lyco-codex-desktop/releases/tag/lyco-v0.1.0) 支持 Linux GNU 和 Android Termux（x86_64、aarch64）。使用普通用户运行。脚本从同一版本下载 SHA256SUMS 和当前平台的资产，校验后再安装，不修改 shell 配置。SHA-256 能发现下载损坏，不能替代签名；如需先审阅，下载并检查仓库根目录的 `install.sh` 后再执行。
+[Release](https://github.com/lilyco-42/lyco-codex-desktop/releases/tag/lyco-v0.2.0) 支持 Linux GNU 和 Android Termux（x86_64、aarch64），并附带离线像素 Logo 编辑器 `logo-studio.html`。使用普通用户运行。脚本从同一版本下载 SHA256SUMS 和当前平台的资产，校验后再安装，不修改 shell 配置。SHA-256 能发现下载损坏，不能替代签名；如需先审阅，下载并检查仓库根目录的 `install.sh` 后再执行。
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/lilyco-42/lyco-codex-desktop/main/install.sh | bash
 ```
 
-Linux 默认安装到 `~/.local/bin`，可设置 `LYCO_BIN_DIR`；Git、tmux、gh、chsrc、Mihomo 和编程引擎使用系统安装。Termux 默认安装到 `$PREFIX/bin` 并按下文安装依赖，`bash -s -- --minimal` 可仅安装主程序。升级用 `curl -fsSL https://raw.githubusercontent.com/lilyco-42/lyco-codex-desktop/main/install.sh | bash -s -- --upgrade`，可另加 `--version 0.1.0` 指定版本。下载依赖仅继承已有代理环境，不会先启动 Clash。
+Linux 默认安装到 `~/.local/bin`，可设置 `LYCO_BIN_DIR`；Git、tmux、gh、chsrc、Mihomo 和编程引擎使用系统安装。Termux 默认安装到 `$PREFIX/bin` 并按下文安装依赖，`bash -s -- --minimal` 可仅安装主程序。升级用 `curl -fsSL https://raw.githubusercontent.com/lilyco-42/lyco-codex-desktop/main/install.sh | bash -s -- --upgrade`，可另加 `--version 0.2.0` 指定版本。下载依赖仅继承已有代理环境，不会先启动 Clash。
 
 已有 [cargo-binstall](https://github.com/cargo-bins/cargo-binstall) 时，可以用 GitHub 清单直接部署（未上架 crates.io；`--git` 可能拉取较大的上游仓库，网络慢建议用脚本）：
 
@@ -33,11 +33,11 @@ pkg upgrade
 2. 把下载包解压到 Termux 家目录，在新目录中安装。安装器校验随包二进制，使用 Termux 签名仓库安装缺少的 `git gh tmux codex`，按固定 SHA-256 获取 [chsrc v0.2.7](https://github.com/RubyMetric/chsrc/releases/tag/v0.2.7) 和 [Mihomo v1.19.35](https://github.com/MetaCubeX/mihomo/releases/tag/v1.19.35)，已有工具优先。首次安装需联网。上游没有 x86_64 Android 版 chsrc，该架构用 `termux-change-repo` 管理 Termux 源。不会自动换源、启动代理或覆盖已有的 lyco-codex；升级时用 `bash install-termux.sh --upgrade`。
 
 ```bash
-tar -xzf ~/storage/downloads/lyco-codex-0.1.0-termux.tar.gz -C "$HOME"
+tar -xzf ~/storage/downloads/lyco-codex-0.2.0-termux.tar.gz -C "$HOME"
 ```
 
 ```bash
-cd ~/lyco-codex-0.1.0-termux && bash install-termux.sh
+cd ~/lyco-codex-0.2.0-termux && bash install-termux.sh
 ```
 
 3. 沿用自己的登录。首次用 Codex 可运行 `codex login --device-auth`；GitHub 检索需 `gh auth login`。不要把账号、令牌、订阅地址写进任务、验收命令、配置或日志。模型请求由本机引擎按其账号、服务条款和配额结算。建议在 `$HOME` 下可信的 Git 工作区启动。
@@ -55,7 +55,7 @@ lyco-codex tui
 本地测试包未签名，请先比对 SHA-256。`pacman` 安装 Git、GitHub CLI 和 tmux；Claude Code 或 Codex CLI 至少一个需自行安装并登录。chsrc、Mihomo 使用系统已有命令，按需要从各自上游或受信软件仓库安装。只运行程序不自动提权、换源、改 Git 配置或安装系统软件。
 
 ```bash
-sudo pacman -U ./lyco-codex-0.1.0-1-x86_64.pkg.tar.zst
+sudo pacman -U ./lyco-codex-0.2.0-1-x86_64.pkg.tar.zst
 ```
 
 源码构建（Rust ≥1.98，在 `lyco/` 目录执行）：
@@ -69,6 +69,16 @@ cargo build --locked -j6
 ```
 
 从本 fork 的桌面启动器进入：将 lyco-codex 加入 PATH 后执行 `../scripts/claude-desktop-launcher.sh --profile=work --lyco tui`。`--lyco` 后的参数原样交给终端版，不启动 Electron。反向入口 `lyco-codex desktop` 需要已安装 `claude-desktop`。未修改的上游安装包没有 `--lyco`。
+
+## 自定义像素 Logo
+
+用浏览器直接打开 `logo-studio.html`（单文件离线，无需联网或安装依赖；也可从 GitHub Release 资产下载）。画布支持 16×8、24×12、32×16，画完可对照「终端预览」的 `▀` 半块字符效果，再点「导出 Logo」保存 `lyco-logo.json`。
+
+```bash
+LYCO_LOGO=./lyco-logo.json ./target/debug/lyco-codex tui
+```
+
+JSON 为行数组，每格是 `#RRGGBB` 或 `null`，文件不超过 8 KiB；终端高度或宽度不足时 Logo 自动隐藏，任务区照常使用。`LYCO_LOGO` 从 0.2.0 起随仓库版和 Release 二进制提供；crates.io 上的 0.1.0 不包含该功能。
 
 ## 第一项任务
 

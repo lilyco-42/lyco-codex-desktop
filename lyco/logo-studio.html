@@ -1,0 +1,816 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lyco 像素工坊</title>
+<!--
+  设计令牌复用 @lyco-team/lilyco-ui 的墨页主题（data-lilyco-theme="moji"）与缓动曲线。
+  单文件离线工具不打包 React / Tailwind，因此只取 CSS 变量与交互规范。
+-->
+<style>
+:root{
+  color-scheme:dark;
+  --moji-rail:#171717;
+  --moji-inset:#1c1c1c;
+  --moji-canvas:#212121;
+  --moji-control:#262626;
+  --moji-hover:#2a2a2a;
+  --moji-active:#303030;
+  --moji-line:#3f3f3f;
+  --moji-muted:#b4b4b4;
+  --moji-text:#ececec;
+  --control-line:#6f6f6f;
+  --accent:#a8b8ff;
+  --accent-ink:#151a31;
+  --lilyco-ease-decel:cubic-bezier(.2,.85,.07,.97);
+  --radius:12px;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0;
+  background:var(--moji-rail);
+  color:var(--moji-text);
+  font:14px/1.5 "Inter","PingFang SC","Noto Sans SC",system-ui,-apple-system,"Segoe UI",sans-serif;
+  -webkit-font-smoothing:antialiased;
+  overflow:hidden;
+}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.app{height:100dvh;max-width:1480px;margin:0 auto;padding:0 16px;display:flex;flex-direction:column}
+.topbar{height:60px;flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{display:flex;align-items:center;gap:10px;min-width:0;flex:1 1 auto}
+.mark{width:34px;height:34px;flex:none;display:grid;place-items:center;background:var(--moji-control);border:1px solid var(--moji-line);border-radius:9px}
+.mark svg{width:22px;height:22px;display:block}
+h1{margin:0;font-size:17px;font-weight:650;letter-spacing:.01em;white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.badge{font-size:12px;color:var(--moji-muted);border:1px solid var(--moji-line);border-radius:999px;padding:2px 9px;white-space:nowrap}
+.top-actions{display:flex;align-items:center;gap:8px;flex:none}
+.btn{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--control-line);background:var(--moji-control);display:inline-flex;align-items:center;justify-content:center;gap:8px;font-weight:500;white-space:nowrap;transition:background .12s var(--lilyco-ease-decel),border-color .12s var(--lilyco-ease-decel),color .12s var(--lilyco-ease-decel)}
+.btn svg{width:18px;height:18px}
+.btn:hover:not(:disabled){background:var(--moji-hover)}
+.btn:active:not(:disabled){background:var(--moji-active)}
+.btn.ghost{background:transparent}
+.btn.ghost:hover:not(:disabled){background:var(--moji-hover)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:650}
+.btn.primary:hover:not(:disabled){background:#bcc9ff}
+.btn.small{min-height:40px;padding:0 12px;font-size:13px}
+.btn.icon{width:44px;padding:0}
+.btn:disabled{opacity:.45;cursor:default}
+.bench{flex:1;min-height:0;display:grid;grid-template-columns:64px minmax(0,1fr) 340px;gap:12px;padding-bottom:16px}
+.panel{background:var(--moji-inset);border:1px solid var(--moji-line);border-radius:var(--radius);min-width:0;min-height:0;display:flex;flex-direction:column}
+.panel-head{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:52px;padding:8px 12px;border-bottom:1px solid var(--moji-line);flex:none}
+h2{margin:0;font-size:14px;font-weight:600}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:999px;border:1px solid var(--moji-line);background:var(--moji-control);color:var(--moji-muted);font-size:12px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.dot{width:10px;height:10px;border-radius:50%;border:1px solid rgba(255,255,255,.35);flex:none}
+.rail{background:var(--moji-inset);border:1px solid var(--moji-line);border-radius:var(--radius);padding:8px;display:flex;flex-direction:column;gap:8px;align-items:stretch}
+.tool{min-height:56px;padding:6px 2px;border-radius:10px;border:1px solid transparent;background:transparent;color:var(--moji-muted);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:11px;line-height:1.2;transition:background .12s var(--lilyco-ease-decel),color .12s var(--lilyco-ease-decel)}
+.tool svg{width:20px;height:20px}
+.tool:hover{background:var(--moji-hover);color:var(--moji-text)}
+.tool[aria-pressed=true]{background:var(--moji-active);border-color:var(--accent);color:var(--accent)}
+.seg{display:inline-flex;gap:2px;padding:2px;background:var(--moji-control);border:1px solid var(--control-line);border-radius:10px}
+.seg button{min-height:36px;padding:0 11px;border-radius:8px;border:1px solid transparent;background:transparent;color:var(--moji-muted);font-size:13px;white-space:nowrap;font-variant-numeric:tabular-nums;transition:background .12s var(--lilyco-ease-decel),color .12s var(--lilyco-ease-decel)}
+.seg button:hover{background:var(--moji-hover);color:var(--moji-text)}
+.seg button[aria-pressed=true]{background:var(--moji-active);border-color:var(--accent);color:var(--moji-text)}
+.stage{flex:1;min-height:160px;position:relative;display:grid;place-items:center;padding:16px;overflow:hidden}
+canvas{display:block;touch-action:none;user-select:none;-webkit-user-select:none;cursor:crosshair;image-rendering:pixelated;border-radius:2px;background:repeating-conic-gradient(#2b2b2f 0% 25%,#232327 0% 50%) 0 0/16px 16px;box-shadow:0 0 0 1px var(--control-line),0 18px 40px rgba(0,0,0,.35);outline:none}
+canvas:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
+.canvas-foot{flex:none;min-height:38px;padding:8px 12px;border-top:1px solid var(--moji-line);display:flex;align-items:center;justify-content:space-between;gap:12px;color:var(--moji-muted);font-size:12px}
+#coords{font-family:ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;font-variant-numeric:tabular-nums;white-space:nowrap}
+.hint{text-align:right}
+.dock{display:flex;flex-direction:column;gap:12px;min-height:0;overflow:auto;scrollbar-width:thin}
+.dock>*{flex:none}
+.palette-body{padding:12px;display:flex;flex-direction:column;gap:12px}
+.color-field{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;color:var(--moji-muted);font-size:13px;cursor:pointer}
+input[type=color]{width:56px;height:40px;padding:3px;border:1px solid var(--control-line);border-radius:9px;background:var(--moji-control);cursor:pointer}
+.swatches{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+.swatch{width:100%;aspect-ratio:1;min-height:40px;padding:0;border-radius:9px;border:2px solid rgba(255,255,255,.22);box-shadow:inset 0 0 0 1px rgba(0,0,0,.25);transition:transform .12s var(--lilyco-ease-decel)}
+.swatch:hover{transform:translateY(-1px)}
+.swatch[aria-pressed=true]{border-color:var(--moji-text);box-shadow:0 0 0 2px var(--moji-inset),0 0 0 4px var(--accent)}
+.preview-card{flex:1 1 220px;min-height:220px}
+.terminal{margin:0;padding:14px;background:#111;color:var(--moji-text);font:15px/1.2 ui-monospace,"SFMono-Regular",Menlo,Consolas,"Noto Sans Mono CJK SC",monospace;white-space:pre;overflow:auto;flex:1;min-height:120px;border-bottom:1px solid var(--moji-line);font-variant-ligatures:none}
+.cmd{margin:0;padding:10px 12px;color:var(--moji-muted);font-size:12px;line-height:1.6;overflow-wrap:anywhere}
+.cmd code{font-family:ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;color:var(--moji-text);background:var(--moji-control);border:1px solid var(--moji-line);border-radius:6px;padding:2px 6px}
+.app.focus-mode .bench{grid-template-columns:64px minmax(0,1fr)}
+.app.focus-mode .dock{display:none}
+.mobile-dock{display:none}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,8px);max-width:calc(100vw - 32px);padding:10px 16px;border-radius:10px;border:1px solid var(--control-line);background:var(--moji-active);color:var(--moji-text);font-size:13px;box-shadow:0 12px 32px rgba(0,0,0,.4);opacity:0;pointer-events:none;transition:opacity .16s var(--lilyco-ease-decel),transform .16s var(--lilyco-ease-decel);z-index:30}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+dialog.sheet{width:100%;max-width:560px;margin:auto auto 0;padding:0;border:1px solid var(--moji-line);border-radius:16px 16px 0 0;background:var(--moji-inset);color:var(--moji-text);max-height:84dvh;box-shadow:0 -18px 48px rgba(0,0,0,.45)}
+dialog.sheet::backdrop{background:rgba(0,0,0,.58)}
+dialog.sheet[open]{display:flex;flex-direction:column;animation:sheet-in .18s var(--lilyco-ease-decel)}
+@keyframes sheet-in{from{opacity:.6;transform:translateY(12px)}to{opacity:1;transform:none}}
+.sheet-head{flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 16px;border-bottom:1px solid var(--moji-line)}
+.sheet-body{min-height:0;overflow:auto;padding:16px;padding-bottom:calc(16px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px}
+.sheet .terminal{flex:none;min-height:140px;border:1px solid var(--moji-line);border-radius:10px;font-size:16px}
+.sheet .cmd{background:var(--moji-control);border:1px solid var(--moji-line);border-radius:10px}
+.sheet-note{margin:0;color:var(--moji-muted);font-size:13px}
+.wide{width:100%}
+@media (max-width:900px){
+  .app{padding:0 12px}
+  .topbar{height:56px}
+  .badge,.hint,#focusBtn{display:none}
+  .bench{display:block;padding-bottom:8px;min-height:0}
+  .rail,.dock{display:none}
+  .canvas-card{height:100%}
+  .panel-head{min-height:48px;padding:6px 10px}
+  .seg button{min-height:38px;padding:0 10px}
+  .stage{padding:10px}
+  .canvas-foot{min-height:32px;padding:5px 10px;font-size:11px}
+  .mobile-dock{display:block;flex:none;margin:0 -12px;padding:8px 12px calc(10px + env(safe-area-inset-bottom));background:var(--moji-rail);border-top:1px solid var(--moji-line);position:relative;z-index:5}
+  .mobile-swatches{display:flex;gap:8px;overflow-x:auto;padding:0 0 8px;scrollbar-width:none}
+  .mobile-swatches::-webkit-scrollbar{display:none}
+  .mobile-swatches .swatch{flex:0 0 44px;width:44px;height:44px;min-height:44px;aspect-ratio:auto}
+  .mobile-tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto auto;gap:6px}
+  .mobile-tools .tool{flex-direction:row;min-height:48px;gap:6px;font-size:12px;white-space:nowrap;border-color:var(--control-line);background:var(--moji-control)}
+  .mobile-tools .tool svg{width:18px;height:18px}
+  .mobile-tools .tool[aria-pressed=true]{border-color:var(--accent);background:var(--moji-active);color:var(--accent)}
+  .mobile-color{position:relative;display:flex;align-items:center;justify-content:center;gap:5px;min-width:52px;min-height:48px;padding:0 8px;border:1px solid var(--control-line);border-radius:10px;background:var(--moji-control);color:var(--moji-muted);font-size:12px;white-space:nowrap;cursor:pointer;overflow:hidden}
+  .mobile-color .dot{width:14px;height:14px}
+  .mobile-color input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+  #previewBtn{border-color:var(--accent);color:var(--accent);min-width:60px;padding:0 10px}
+  .toast{bottom:calc(126px + env(safe-area-inset-bottom))}
+}
+@media (max-width:420px){
+  h1{font-size:16px}
+  .top-actions{gap:6px}
+  .btn.primary{padding:0 12px}
+}
+@media (max-width:360px){
+  .brand{gap:8px}
+  .mark{width:30px;height:30px}
+  h1{font-size:15px}
+  .top-actions .btn.primary{padding:0 10px;font-size:13px}
+  .mobile-tools{gap:4px}
+  .mobile-tools .tool{gap:4px;padding:6px 2px}
+  .mobile-color{min-width:46px;padding:0 4px;gap:4px}
+  #previewBtn{min-width:52px;padding:0 6px}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{transition:none!important;animation:none!important}
+}
+</style>
+</head>
+<body data-lilyco-theme="moji">
+<div class="app" id="app">
+  <header class="topbar">
+    <div class="brand">
+      <span class="mark" aria-hidden="true">
+        <svg viewBox="0 0 16 16" shape-rendering="crispEdges">
+          <rect x="2" y="2" width="4" height="4" fill="#a8b8ff"/>
+          <rect x="6" y="2" width="4" height="4" fill="#725fff"/>
+          <rect x="10" y="2" width="4" height="4" fill="#a8b8ff"/>
+          <rect x="2" y="6" width="4" height="4" fill="#725fff"/>
+          <rect x="6" y="6" width="4" height="4" fill="#ffdf94"/>
+          <rect x="10" y="6" width="4" height="4" fill="#725fff"/>
+          <rect x="2" y="10" width="4" height="4" fill="#a8b8ff"/>
+          <rect x="6" y="10" width="4" height="4" fill="#725fff"/>
+          <rect x="10" y="10" width="4" height="4" fill="#9ddacc"/>
+        </svg>
+      </span>
+      <h1>Lyco 像素工坊</h1>
+      <span class="badge">离线 · 单文件</span>
+    </div>
+    <div class="top-actions">
+      <button class="btn ghost icon" id="undoTop" type="button" disabled aria-label="撤销" title="撤销 (Ctrl+Z)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>
+      </button>
+      <button class="btn primary" id="exportTop" type="button">导出 Logo</button>
+    </div>
+  </header>
+
+  <main class="bench">
+    <nav class="rail" aria-label="绘图工具">
+      <button class="tool" type="button" data-tool="pen" aria-pressed="true" aria-label="画笔" title="画笔 (B)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+        画笔
+      </button>
+      <button class="tool" type="button" data-tool="eraser" aria-pressed="false" aria-label="橡皮" title="橡皮 (E)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 21-4.3-4.3a2 2 0 0 1 0-2.8L13.4 3.2a2 2 0 0 1 2.8 0l4.6 4.6a2 2 0 0 1 0 2.8L11 21Z"/><path d="M22 21H7"/><path d="m5 11 9 9"/></svg>
+        橡皮
+      </button>
+      <button class="tool" type="button" data-tool="eyedropper" aria-pressed="false" aria-label="吸管" title="吸管 (I)：点击画布吸取颜色">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2 22 1-1h3l9-9"/><path d="M3 21v-3l9-9"/><path d="m15 6 3.4-3.4a2.1 2.1 0 1 1 3 3L18 9l.4.4a1 1 0 0 1-1.4 1.4l-4-4a1 1 0 0 1 1.4-1.4l.6.6Z"/></svg>
+        吸管
+      </button>
+    </nav>
+
+    <section class="panel canvas-card" aria-label="绘图工作区">
+      <div class="panel-head">
+        <div class="seg" role="group" aria-label="画布尺寸">
+          <button type="button" data-size="16" aria-pressed="true">16 × 8</button>
+          <button type="button" data-size="24" aria-pressed="false">24 × 12</button>
+          <button type="button" data-size="32" aria-pressed="false">32 × 16</button>
+        </div>
+        <div class="head-actions">
+          <button class="btn ghost small" id="focusBtn" type="button" aria-pressed="false" title="隐藏右侧面板，只保留画布">专注</button>
+        </div>
+      </div>
+      <div class="stage" id="stage">
+        <canvas id="art" width="192" height="96" tabindex="0" aria-label="像素画布，方向键移动，空格绘制"></canvas>
+      </div>
+      <div class="canvas-foot">
+        <span id="coords" aria-live="off">0, 0</span>
+        <span class="hint">方向键移动 · 空格落笔 · B / E / I 切换工具</span>
+      </div>
+    </section>
+
+    <aside class="dock" aria-label="调色与终端预览">
+      <section class="panel palette-card">
+        <div class="panel-head">
+          <h2>调色板</h2>
+          <span class="pill"><span class="dot" id="inkDot" aria-hidden="true"></span><span id="inkHex">#725fff</span></span>
+        </div>
+        <div class="palette-body">
+          <label class="color-field">自选颜色
+            <input id="ink" type="color" value="#725fff" aria-label="自选颜色">
+          </label>
+          <div class="swatches" id="swatches" role="group" aria-label="预设颜色"></div>
+        </div>
+      </section>
+      <section class="panel preview-card">
+        <div class="panel-head">
+          <h2>终端预览</h2>
+          <span class="pill" id="previewSize">16 × 8</span>
+        </div>
+        <pre id="preview" class="terminal" aria-label="终端预览" aria-live="off"></pre>
+        <p class="cmd"><code>LYCO_LOGO=./lyco-logo.json lyco-codex tui</code></p>
+      </section>
+    </aside>
+  </main>
+
+  <div class="mobile-dock" aria-label="移动工具栏">
+    <div class="swatches mobile-swatches" id="swatchesMobile" role="group" aria-label="预设颜色"></div>
+    <div class="mobile-tools">
+      <button class="tool" type="button" data-tool="pen" aria-pressed="true" aria-label="画笔" title="画笔 (B)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+        画笔
+      </button>
+      <button class="tool" type="button" data-tool="eraser" aria-pressed="false" aria-label="橡皮" title="橡皮 (E)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 21-4.3-4.3a2 2 0 0 1 0-2.8L13.4 3.2a2 2 0 0 1 2.8 0l4.6 4.6a2 2 0 0 1 0 2.8L11 21Z"/><path d="M22 21H7"/><path d="m5 11 9 9"/></svg>
+        橡皮
+      </button>
+      <button class="tool" type="button" data-tool="eyedropper" aria-pressed="false" aria-label="吸管" title="吸管 (I)：点击画布吸取颜色">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2 22 1-1h3l9-9"/><path d="M3 21v-3l9-9"/><path d="m15 6 3.4-3.4a2.1 2.1 0 1 1 3 3L18 9l.4.4a1 1 0 0 1-1.4 1.4l-4-4a1 1 0 0 1 1.4-1.4l.6.6Z"/></svg>
+        吸管
+      </button>
+      <label class="mobile-color" title="自选颜色">
+        <span class="dot" id="inkDotMobile" aria-hidden="true"></span>颜色
+        <input id="inkMobile" type="color" value="#725fff" aria-label="自选颜色">
+      </label>
+      <button class="btn ghost" id="previewBtn" type="button">预览</button>
+    </div>
+  </div>
+</div>
+
+<div id="status" class="toast" role="status" aria-live="polite"></div>
+
+<dialog id="previewSheet" class="sheet" aria-labelledby="sheetTitle">
+  <div class="sheet-head">
+    <h2 id="sheetTitle">终端预览</h2>
+    <button class="btn ghost icon" id="closeSheet" type="button" aria-label="关闭预览">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+    </button>
+  </div>
+  <div class="sheet-body">
+    <pre id="previewSheetPre" class="terminal" aria-label="终端预览" aria-live="off"></pre>
+    <p class="cmd"><code>LYCO_LOGO=./lyco-logo.json lyco-codex tui</code></p>
+    <p class="sheet-note">把导出的 <code>lyco-logo.json</code> 放到项目根目录，再运行上面的命令。</p>
+    <button class="btn primary wide" id="exportSheet" type="button">导出 Logo</button>
+  </div>
+</dialog>
+
+<script>
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
+  const DEFAULT_INK = '#725fff';
+  const PALETTE = ['#725fff','#a8b8ff','#ececec','#9ddacc','#38bdf8','#ffdf94','#ff9f6b','#e47279','#c084fc','#4ade80','#7a7a7a','#111111'];
+
+  const app = $('app');
+  const canvas = $('art');
+  const ctx = canvas.getContext('2d');
+  const stage = $('stage');
+  const preview = $('preview');
+  const previewSheetPre = $('previewSheetPre');
+  const sheet = $('previewSheet');
+  const undoTop = $('undoTop');
+  const status = $('status');
+
+  // 像素层与网格层分开缓存：落笔只重画变化的格子，主画布每帧一次 drawImage。
+  const layer = document.createElement('canvas');
+  const lctx = layer.getContext('2d');
+  const grid = document.createElement('canvas');
+  const gctx = grid.getContext('2d');
+
+  let W = 16, H = 8;
+  let pixels = new Array(W * H).fill(null);
+  let history = [];
+  let tool = 'pen';
+  let ink = DEFAULT_INK;
+  let cell = 12, dpr = 1;
+  let cursor = [0, 0];
+  let stroke = null;
+  let drawQueued = false;
+  let previewTimer = 0;
+  let statusTimer = 0;
+  let resizeQueued = false;
+
+  const previewCache = new WeakMap();
+
+  function setStatus(message) {
+    status.textContent = message;
+    status.classList.add('show');
+    clearTimeout(statusTimer);
+    statusTimer = setTimeout(() => status.classList.remove('show'), 2600);
+  }
+
+  /* ---------- 画布渲染 ---------- */
+
+  function buildGrid() {
+    gctx.clearRect(0, 0, grid.width, grid.height);
+    const lw = Math.max(1, Math.round(dpr));
+    gctx.fillStyle = 'rgba(255,255,255,0.10)';
+    for (let x = 0; x <= W; x++) {
+      const px = Math.min(grid.width - lw, Math.round(x * cell * dpr));
+      gctx.fillRect(px, 0, lw, grid.height);
+    }
+    for (let y = 0; y <= H; y++) {
+      const py = Math.min(grid.height - lw, Math.round(y * cell * dpr));
+      gctx.fillRect(0, py, grid.width, lw);
+    }
+  }
+
+  function cellRect(x, y) {
+    const px = Math.round(x * cell * dpr);
+    const py = Math.round(y * cell * dpr);
+    const pw = Math.round((x + 1) * cell * dpr) - px;
+    const ph = Math.round((y + 1) * cell * dpr) - py;
+    return [px, py, pw, ph];
+  }
+
+  function paintLayerCell(i) {
+    const [px, py, pw, ph] = cellRect(i % W, Math.floor(i / W));
+    lctx.clearRect(px, py, pw, ph);
+    const color = pixels[i];
+    if (color) {
+      lctx.fillStyle = color;
+      lctx.fillRect(px, py, pw, ph);
+    }
+  }
+
+  function fullLayer() {
+    lctx.clearRect(0, 0, layer.width, layer.height);
+    for (let i = 0; i < pixels.length; i++) {
+      const color = pixels[i];
+      if (!color) continue;
+      const [px, py, pw, ph] = cellRect(i % W, Math.floor(i / W));
+      lctx.fillStyle = color;
+      lctx.fillRect(px, py, pw, ph);
+    }
+  }
+
+  function layoutCanvas() {
+    const cs = getComputedStyle(stage);
+    const availW = Math.max(80, stage.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight));
+    const availH = Math.max(60, stage.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom));
+    cell = Math.max(2, Math.floor(Math.min(48, availW / W, availH / H)));
+    const cssW = cell * W, cssH = cell * H;
+    dpr = Math.min(2, window.devicePixelRatio || 1);
+    const bw = Math.round(cssW * dpr), bh = Math.round(cssH * dpr);
+    if (canvas.width === bw && canvas.height === bh && canvas.style.width === cssW + 'px') {
+      return;
+    }
+    canvas.width = bw; canvas.height = bh;
+    canvas.style.width = cssW + 'px'; canvas.style.height = cssH + 'px';
+    layer.width = bw; layer.height = bh;
+    grid.width = bw; grid.height = bh;
+    buildGrid();
+    fullLayer();
+    scheduleDraw();
+  }
+
+  function queueLayout() {
+    if (resizeQueued) return;
+    resizeQueued = true;
+    requestAnimationFrame(() => { resizeQueued = false; layoutCanvas(); });
+  }
+
+  function scheduleDraw() {
+    if (drawQueued) return;
+    drawQueued = true;
+    requestAnimationFrame(() => { drawQueued = false; renderCanvas(); });
+  }
+
+  function renderCanvas() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(layer, 0, 0);
+    ctx.drawImage(grid, 0, 0);
+    if (document.activeElement === canvas || stroke) {
+      const [px, py, pw, ph] = cellRect(cursor[0], cursor[1]);
+      const lw = Math.max(1, Math.round(2 * dpr));
+      const inset = lw;
+      ctx.lineWidth = lw * 2;
+      ctx.strokeStyle = 'rgba(0,0,0,.7)';
+      ctx.strokeRect(px + inset + 0.5, py + inset + 0.5, Math.max(1, pw - inset * 2 - 1), Math.max(1, ph - inset * 2 - 1));
+      ctx.lineWidth = lw;
+      ctx.strokeStyle = '#ffffff';
+      ctx.strokeRect(px + inset + 0.5, py + inset + 0.5, Math.max(1, pw - inset * 2 - 1), Math.max(1, ph - inset * 2 - 1));
+    }
+  }
+
+  /* ---------- 像素写入 ---------- */
+
+  function setPixel(x, y) {
+    const i = y * W + x;
+    const value = tool === 'eraser' ? null : ink;
+    if (pixels[i] === value) return false;
+    pixels[i] = value;
+    paintLayerCell(i);
+    return true;
+  }
+
+  // Bresenham 直线：快速拖动和长对角线都不会出现断点。
+  function paintLine(x0, y0, x1, y1) {
+    let dx = Math.abs(x1 - x0), sx = x0 < x1 ? 1 : -1;
+    let dy = -Math.abs(y1 - y0), sy = y0 < y1 ? 1 : -1;
+    let err = dx + dy, changed = false;
+    for (;;) {
+      if (setPixel(x0, y0)) changed = true;
+      if (x0 === x1 && y0 === y1) break;
+      const e2 = 2 * err;
+      if (e2 >= dy) { err += dy; x0 += sx; }
+      if (e2 <= dx) { err += dx; y0 += sy; }
+    }
+    return changed;
+  }
+
+  function afterPaint() {
+    scheduleDraw();
+    schedulePreview(80);
+  }
+
+  /* ---------- 预览 ---------- */
+
+  function ensurePreview(target, cols, rows) {
+    let cache = previewCache.get(target);
+    if (cache && cache.cols === cols && cache.rows === rows) return cache;
+    target.replaceChildren();
+    const cells = new Array(cols * rows);
+    const fragment = document.createDocumentFragment();
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const span = document.createElement('span');
+        span.textContent = ' ';
+        cells[r * cols + c] = span;
+        fragment.appendChild(span);
+      }
+      if (r < rows - 1) fragment.appendChild(document.createTextNode('\n'));
+    }
+    target.appendChild(fragment);
+    cache = { cols, rows, cells };
+    previewCache.set(target, cache);
+    return cache;
+  }
+
+  function updatePreview(target) {
+    const rows = Math.ceil(H / 2);
+    const cache = ensurePreview(target, W, rows);
+    let k = 0;
+    for (let y = 0; y < H; y += 2) {
+      for (let x = 0; x < W; x++) {
+        const top = pixels[y * W + x];
+        const bottom = y + 1 < H ? pixels[(y + 1) * W + x] : null;
+        const el = cache.cells[k++];
+        let ch = ' ', fg = '', bg = '';
+        if (top && bottom) { ch = '▀'; fg = top; bg = bottom; }
+        else if (top) { ch = '▀'; fg = top; }
+        else if (bottom) { ch = '▄'; fg = bottom; }
+        el.textContent = ch;
+        el.style.color = fg;
+        el.style.backgroundColor = bg;
+      }
+    }
+  }
+
+  function flushPreview() {
+    if (previewTimer) { clearTimeout(previewTimer); previewTimer = 0; }
+    updatePreview(preview);
+    if (sheet.open) updatePreview(previewSheetPre);
+  }
+
+  function schedulePreview(delay) {
+    if (previewTimer) return;
+    previewTimer = setTimeout(() => { previewTimer = 0; flushPreview(); }, delay);
+  }
+
+  /* ---------- 撤销 / 历史 ---------- */
+
+  function pushHistory(snapshot) {
+    history.push(snapshot);
+    if (history.length > 64) history.shift();
+    syncUndo();
+  }
+
+  function syncUndo() {
+    undoTop.disabled = history.length === 0;
+  }
+
+  function undo() {
+    if (!history.length) return;
+    pixels = history.pop();
+    fullLayer();
+    scheduleDraw();
+    flushPreview();
+    syncUndo();
+  }
+
+  /* ---------- 指针与键盘 ---------- */
+
+  function cellAt(event) {
+    const rect = canvas.getBoundingClientRect();
+    const x = Math.floor((event.clientX - rect.left) / rect.width * W);
+    const y = Math.floor((event.clientY - rect.top) / rect.height * H);
+    return [clamp(x, 0, W - 1), clamp(y, 0, H - 1)];
+  }
+
+  function updateCoords([x, y]) {
+    $('coords').textContent = `${x}, ${y}`;
+  }
+
+  function beginStrokeHistory(current) {
+    if (!current.pushed) {
+      current.pushed = true;
+      pushHistory(current.snapshot);
+    }
+  }
+
+  function endStroke() {
+    if (!stroke) return;
+    stroke = null;
+    flushPreview();
+    scheduleDraw();
+  }
+
+  canvas.addEventListener('pointerdown', event => {
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    if (stroke) return;
+    const at = cellAt(event);
+    cursor = at;
+    updateCoords(at);
+    if (tool === 'eyedropper') {
+      const picked = pixels[at[1] * W + at[0]];
+      if (picked) {
+        setInk(picked);
+        setTool('pen');
+        setStatus(`已吸取 ${picked}`);
+      } else {
+        setStatus('该位置透明，保留当前颜色');
+      }
+      scheduleDraw();
+      return;
+    }
+    event.preventDefault();
+    canvas.focus({ preventScroll: true });
+    try { canvas.setPointerCapture(event.pointerId); } catch (_) {}
+    stroke = { id: event.pointerId, last: at, snapshot: pixels.slice(), pushed: false };
+    if (setPixel(at[0], at[1])) {
+      beginStrokeHistory(stroke);
+      afterPaint();
+    } else {
+      scheduleDraw();
+    }
+  });
+
+  canvas.addEventListener('pointermove', event => {
+    const at = cellAt(event);
+    updateCoords(at);
+    if (!stroke || stroke.id !== event.pointerId) return;
+    const list = typeof event.getCoalescedEvents === 'function' ? event.getCoalescedEvents() : [];
+    const samples = list.length ? list : [event];
+    let changed = false;
+    for (const sample of samples) {
+      const p = cellAt(sample);
+      if (p[0] === stroke.last[0] && p[1] === stroke.last[1]) continue;
+      if (paintLine(stroke.last[0], stroke.last[1], p[0], p[1])) changed = true;
+      stroke.last = p;
+    }
+    if (changed) {
+      cursor = stroke.last;
+      beginStrokeHistory(stroke);
+      afterPaint();
+    }
+  });
+
+  // 在 window 上收尾：指针捕获意外丢失或拖出画布时，笔画也不会卡住。
+  function endStrokeEvent(event) {
+    if (stroke && stroke.id === event.pointerId) endStroke();
+  }
+  window.addEventListener('pointerup', endStrokeEvent);
+  window.addEventListener('pointercancel', endStrokeEvent);
+  canvas.addEventListener('contextmenu', event => event.preventDefault());
+
+  canvas.addEventListener('focus', scheduleDraw);
+  canvas.addEventListener('blur', scheduleDraw);
+
+  canvas.addEventListener('keydown', event => {
+    const dirs = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+    const dir = dirs[event.key];
+    if (dir) {
+      event.preventDefault();
+      cursor = [clamp(cursor[0] + dir[0], 0, W - 1), clamp(cursor[1] + dir[1], 0, H - 1)];
+      updateCoords(cursor);
+      scheduleDraw();
+      return;
+    }
+    if (event.key === ' ') {
+      event.preventDefault();
+      if (tool === 'eyedropper') return;
+      const snapshot = pixels.slice();
+      if (setPixel(cursor[0], cursor[1])) {
+        pushHistory(snapshot);
+        afterPaint();
+      }
+      scheduleDraw();
+    }
+  });
+
+  document.addEventListener('keydown', event => {
+    const target = event.target;
+    const editing = target instanceof HTMLElement && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT' || target.isContentEditable);
+    if ((event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase() === 'z') {
+      if (sheet.open) return;
+      event.preventDefault();
+      undo();
+      return;
+    }
+    if (event.ctrlKey || event.metaKey || event.altKey || editing || sheet.open) return;
+    const key = event.key.toLowerCase();
+    if (key === 'b') setTool('pen');
+    else if (key === 'e') setTool('eraser');
+    else if (key === 'i') setTool('eyedropper');
+  });
+
+  /* ---------- 工具与颜色 ---------- */
+
+  function setTool(next) {
+    tool = next;
+    document.querySelectorAll('[data-tool]').forEach(btn => {
+      btn.setAttribute('aria-pressed', String(btn.dataset.tool === tool));
+    });
+    canvas.style.cursor = tool === 'eyedropper' ? 'copy' : 'crosshair';
+  }
+
+  function setInk(value) {
+    const hex = String(value).toLowerCase();
+    if (!/^#[0-9a-f]{6}$/.test(hex)) return;
+    ink = hex;
+    for (const input of [$('ink'), $('inkMobile')]) {
+      if (input.value !== hex) input.value = hex;
+    }
+    $('inkDot').style.background = hex;
+    $('inkDotMobile').style.background = hex;
+    $('inkHex').textContent = hex;
+    document.querySelectorAll('.swatch[data-color]').forEach(btn => {
+      btn.setAttribute('aria-pressed', String(btn.dataset.color === ink));
+    });
+  }
+
+  function chooseInk(value) {
+    setInk(value);
+    setTool('pen');
+  }
+
+  function renderSwatches() {
+    for (const id of ['swatches', 'swatchesMobile']) {
+      const box = $(id);
+      box.replaceChildren();
+      for (const color of PALETTE) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'swatch';
+        btn.dataset.color = color;
+        btn.style.background = color;
+        btn.title = color;
+        btn.setAttribute('aria-label', `选择颜色 ${color}`);
+        btn.setAttribute('aria-pressed', String(color === ink));
+        btn.addEventListener('click', () => chooseInk(color));
+        box.appendChild(btn);
+      }
+    }
+  }
+
+  document.querySelectorAll('[data-tool]').forEach(btn => {
+    btn.addEventListener('click', () => setTool(btn.dataset.tool));
+  });
+  for (const id of ['ink', 'inkMobile']) {
+    $(id).addEventListener('input', event => chooseInk(event.target.value));
+    $(id).addEventListener('change', event => chooseInk(event.target.value));
+  }
+
+  /* ---------- 画布尺寸 / 初始化 ---------- */
+
+  function syncSizeButtons() {
+    document.querySelectorAll('[data-size]').forEach(btn => {
+      btn.setAttribute('aria-pressed', String(Number(btn.dataset.size) === W));
+    });
+  }
+
+  function loadState(size) {
+    W = Number(size);
+    H = W / 2;
+    pixels = new Array(W * H).fill(null);
+    history = [];
+    stroke = null;
+    cursor = [0, 0];
+    syncSizeButtons();
+    $('previewSize').textContent = `${W} × ${H}`;
+    updateCoords(cursor);
+    syncUndo();
+    layoutCanvas();
+    fullLayer();
+    scheduleDraw();
+    flushPreview();
+  }
+
+  document.querySelectorAll('[data-size]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const next = Number(btn.dataset.size);
+      if (next === W) return;
+      if (pixels.some(Boolean) && !confirm('更改画布尺寸会清空当前图案。继续？')) return;
+      loadState(next);
+    });
+  });
+
+  undoTop.addEventListener('click', undo);
+
+  /* ---------- 专注模式 / 移动预览抽屉 ---------- */
+
+  const focusBtn = $('focusBtn');
+  focusBtn.addEventListener('click', () => {
+    const focused = app.classList.toggle('focus-mode');
+    focusBtn.setAttribute('aria-pressed', String(focused));
+    focusBtn.textContent = focused ? '退出专注' : '专注';
+    queueLayout();
+  });
+
+  const previewBtn = $('previewBtn');
+  previewBtn.addEventListener('click', () => {
+    if (typeof sheet.showModal === 'function') sheet.showModal();
+    else sheet.setAttribute('open', '');
+    flushPreview();
+  });
+  $('closeSheet').addEventListener('click', () => sheet.close());
+  sheet.addEventListener('click', event => {
+    if (event.target === sheet) sheet.close();
+  });
+  sheet.addEventListener('close', () => {
+    previewBtn.focus();
+  });
+
+  /* ---------- 导出 ---------- */
+
+  function exportLogo() {
+    const rows = [];
+    for (let y = 0; y < H; y++) rows.push(pixels.slice(y * W, (y + 1) * W));
+    const blob = new Blob([JSON.stringify(rows) + '\n'], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'lyco-logo.json';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setStatus(`已导出 lyco-logo.json · ${W} × ${H}`);
+  }
+
+  $('exportTop').addEventListener('click', exportLogo);
+  $('exportSheet').addEventListener('click', exportLogo);
+
+  /* ---------- 监听 ---------- */
+
+  if (typeof ResizeObserver === 'function') {
+    const observer = new ResizeObserver(queueLayout);
+    observer.observe(stage);
+  }
+  window.addEventListener('resize', queueLayout);
+  if (window.matchMedia) {
+    const media = window.matchMedia('(max-width: 900px)');
+    const onChange = () => { if (!media.matches && sheet.open) sheet.close(); };
+    if (media.addEventListener) media.addEventListener('change', onChange);
+    else if (media.addListener) media.addListener(onChange);
+  }
+
+  renderSwatches();
+  setInk(DEFAULT_INK);
+  setTool('pen');
+  loadState(16);
+  requestAnimationFrame(layoutCanvas);
+})();
+</script>
+</body>
+</html>
