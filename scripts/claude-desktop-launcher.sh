@@ -246,6 +246,11 @@ _deployment_mode=""
 _filtered_args=()
 while (( $# > 0 )); do
     case "$1" in
+        --lyco)
+            # Everything after this separator belongs to the terminal client.
+            _filtered_args+=("$@")
+            break
+            ;;
         --profile=*)
             CLAUDE_PROFILE="${1#--profile=}"
             shift
@@ -315,6 +320,13 @@ if [[ -n "${CLAUDE_PROFILE:-}" ]]; then
     fi
 else
     profile_suffix=""
+fi
+
+# Dispatch after resolving the profile, before any Electron/session setup.
+if [[ "${1:-}" == --lyco ]]; then
+    shift
+    command -v lyco-codex >/dev/null || { echo >&2 'Install lyco-codex first (lyco/README.md)'; exit 127; }
+    exec lyco-codex "$@"
 fi
 
 # Per-profile Electron userData (also resolves SingletonLock to the per-profile
@@ -3365,6 +3377,7 @@ Options:
                             shows the screen-sharing dialog again. Use it when
                             Claude reports a monitor as not shared. The choice
                             is stored per user, so this resets every profile.
+  --lyco [ARGS...]          Run lyco-codex with the selected profile (put this last).
   --profile=NAME            Launch (or target subcommand at) a named profile.
                             Each profile has its own login, logs, and Claude
                             Code config. Can also be selected by invoking via

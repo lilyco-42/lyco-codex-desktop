@@ -3,6 +3,9 @@
 *.pkg.tar.xz
 pkg/
 src/
+!/lyco/src/
+/lyco/target/
+/lyco/out/
 
 # Downloaded files / binaries
 Claude-Setup-x64.exe

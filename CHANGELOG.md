@@ -2,6 +2,10 @@
 
 All notable changes to the claude-desktop-extra packages will be documented in this file.
 
+## 2026-12-17
+
+- Lyco fork: add the standalone Linux / Termux CLI and TUI, research and verification gates, background sessions, and an opt-in `--lyco` profile handoff in the Linux launcher.
+
 ## 2026-12-16
 
 ### Standalone customCss without an active theme (#380)

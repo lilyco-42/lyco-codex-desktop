@@ -1,0 +1,19 @@
+# Stage in an empty packaging directory with the binary, README, LICENSE and policies/LICENSE.*.
+# Run makepkg -p PKGBUILD.lyco there, NOT inside the Cargo project (makepkg owns src/).
+pkgname=lyco-codex
+pkgver=0.1.0
+pkgrel=1
+pkgdesc='Checkpointed terminal coding workspace with Lyco research and engineering gates'
+arch=('x86_64' 'aarch64')
+url='https://github.com/lilyco-42/lyco-codex-desktop'
+license=('MIT')
+depends=('glibc' 'gcc-libs' 'git' 'github-cli' 'tmux')
+optdepends=('chsrc: mirror management' 'mihomo: local Clash proxy' 'claude-desktop-extra: optional desktop integration' 'codex: Codex CLI' 'claude-code: Claude Code CLI')
+options=('!debug')
+package() {
+    local root="$startdir"
+    install -Dm755 "$root/lyco-codex" "$pkgdir/usr/bin/lyco-codex"
+    install -Dm644 "$root/LICENSE" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+    install -Dm644 "$root/README.md" "$pkgdir/usr/share/doc/$pkgname/README.md"
+    install -Dm644 -t "$pkgdir/usr/share/licenses/$pkgname/" "$root"/policies/LICENSE.*
+}

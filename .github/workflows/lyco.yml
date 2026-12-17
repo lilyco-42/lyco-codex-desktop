@@ -1,0 +1,83 @@
+name: lyco-codex
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths: ['lyco/**', '.cargo/config.toml', 'Cargo.*', 'install.sh', 'scripts/claude-desktop-launcher.sh', '.github/workflows/lyco.yml']
+  push:
+    branches: [main]
+    paths: ['lyco/Cargo.toml']
+permissions:
+  contents: read
+jobs:
+  terminal:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Toolchains and pinned cargo-binstall
+        run: |
+          rustup update stable
+          rustup default stable
+          rustup target add aarch64-linux-android x86_64-linux-android
+          sudo apt-get update
+          sudo apt-get install -y tmux gcc-aarch64-linux-gnu
+          rustup target add aarch64-unknown-linux-gnu
+          curl -fsSL --retry 3 https://github.com/cargo-bins/cargo-binstall/releases/download/v1.30.0/cargo-binstall-x86_64-unknown-linux-musl.tgz -o "$RUNNER_TEMP/binstall.tgz"
+          printf '228d7123924318c2c1d86dbdac773660d8234e2c3de72f3f364de470b1f79467  %s\n' "$RUNNER_TEMP/binstall.tgz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/binstall.tgz" -C "$HOME/.cargo/bin" cargo-binstall
+      - name: Unit, CLI, TUI, installer and binary-only deployment tests
+        run: |
+          cargo fmt --all --check
+          cargo clippy --locked --all-targets -- -D warnings
+          cargo test --locked
+          cargo build --locked
+          python3 -I lyco/tests/flows.py lyco/target/debug/lyco-codex
+          python3 -I lyco/tests/install.py
+          bash -n scripts/claude-desktop-launcher.sh
+          shellcheck install.sh lyco/package.sh
+          shellcheck -s bash lyco/install-termux.sh
+      - name: Build four targets
+        working-directory: lyco
+        run: |
+          mkdir -p out/bin
+          ndk="${ANDROID_NDK_LATEST_HOME:-$ANDROID_NDK_HOME}/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$ndk/aarch64-linux-android28-clang"
+          export CARGO_TARGET_X86_64_LINUX_ANDROID_LINKER="$ndk/x86_64-linux-android28-clang"
+          export CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER=aarch64-linux-gnu-gcc
+          for t in x86_64-unknown-linux-gnu aarch64-unknown-linux-gnu aarch64-linux-android x86_64-linux-android; do
+            cargo build --locked --release --target "$t"
+            cp "target/$t/release/lyco-codex" "out/bin/lyco-codex-$t"
+          done
+          out/bin/lyco-codex-x86_64-unknown-linux-gnu --version
+          cp install-termux.sh ../install.sh README.md ../LICENSE policies/LICENSE.* out/bin/
+          (cd out/bin && sha256sum lyco-codex-* *.sh README.md LICENSE* > SHA256SUMS && sha256sum -c SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lyco-codex
+          path: lyco/out/bin/
+          if-no-files-found: error
+  publish:
+    needs: terminal
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && github.repository == 'lilyco-42/lyco-codex-desktop'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: lyco-codex
+          path: dist
+      - name: Publish immutable versioned assets, never replace an existing tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(python3 -c 'import tomllib;print(tomllib.load(open("lyco/Cargo.toml","rb"))["package"]["version"])')
+          [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          (cd dist && sha256sum -c SHA256SUMS)
+          gh release create "lyco-v$version" dist/* --target "$GITHUB_SHA" --title "lyco-codex $version" --notes 'Linux GNU / Android Termux, x86_64 and ARM64. Unsigned binaries; verify SHA256SUMS. See README.md for the installer, cargo-binstall and runtime dependencies.'
